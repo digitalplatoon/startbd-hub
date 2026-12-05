@@ -1,4 +1,9 @@
-import { GatewayError, streamResponse, type ResponsesInputItem, type ResponsesRequest } from "@lovable.dev/ai-gateway";
+import {
+  GatewayError,
+  streamResponse,
+  type ResponsesInputItem,
+  type ResponsesRequest,
+} from "@lovable.dev/ai-gateway";
 import { ecosystemServices, roadmapPhases } from "@/lib/startbd-data";
 import type { ChatRequestMessage } from "@/lib/startbd-chat-contract";
 

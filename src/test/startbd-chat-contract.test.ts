@@ -21,10 +21,22 @@ describe("startBD chat request validation", () => {
   });
 
   it("accepts only a non-empty latest visitor question within 12,000 characters", () => {
-    const valid = [{ role: "user" as const, parts: [{ type: "text" as const, text: "What is BDai?" }] }];
+    const valid = [
+      { role: "user" as const, parts: [{ type: "text" as const, text: "What is BDai?" }] },
+    ];
     expect(isValidConversationSize(valid)).toBe(true);
-    expect(isValidConversationSize([{ role: "assistant", parts: [{ type: "text", text: "Not a visitor question" }] }])).toBe(false);
-    expect(isValidConversationSize([{ role: "user", parts: [{ type: "text", text: " " }] }])).toBe(false);
-    expect(isValidConversationSize([{ role: "user", parts: [{ type: "text", text: "x".repeat(12001) }] }])).toBe(false);
+    expect(
+      isValidConversationSize([
+        { role: "assistant", parts: [{ type: "text", text: "Not a visitor question" }] },
+      ]),
+    ).toBe(false);
+    expect(isValidConversationSize([{ role: "user", parts: [{ type: "text", text: " " }] }])).toBe(
+      false,
+    );
+    expect(
+      isValidConversationSize([
+        { role: "user", parts: [{ type: "text", text: "x".repeat(12001) }] },
+      ]),
+    ).toBe(false);
   });
 });

@@ -6,6 +6,14 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = request.headers.get("origin");
+        if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+          return Response.json(
+            { error: "Requests must come from the startBD site." },
+            { status: 403 },
+          );
+        }
+
         let rawBody: unknown;
         try {
           rawBody = await request.json();
@@ -15,9 +23,16 @@ export const Route = createFileRoute("/api/chat")({
 
         const parsed = chatRequestSchema.safeParse(rawBody);
         if (!parsed.success || !isValidConversationSize(parsed.data.messages)) {
-          return Response.json({ error: "Please send a shorter, valid question." }, { status: 400 });
+          return Response.json(
+            { error: "Please send a shorter, valid question." },
+            { status: 400 },
+          );
         }
-        const latestQuestion = parsed.data.messages.at(-1)?.parts.map((part) => part.text).join(" ") ?? "";
+        const latestQuestion =
+          parsed.data.messages
+            .at(-1)
+            ?.parts.map((part) => part.text)
+            .join(" ") ?? "";
         const emptyAnswer = /[\u0980-\u09FF]/u.test(latestQuestion)
           ? "startBD-এর তালিকায় এর স্পষ্ট উত্তর পাইনি। কোনো সেবা বা রোডম্যাপের ধাপ নিয়ে জিজ্ঞেস করুন।"
           : "I couldn’t find a clear answer in the startBD guide. Try asking about a service or roadmap phase.";
@@ -30,11 +45,15 @@ export const Route = createFileRoute("/api/chat")({
             writer.write({ type: "text-start", id: textId });
 
             try {
-              const { createStartBDChatStream, getSafeChatError } = await import("@/lib/startbd-chat.server");
+              const { createStartBDChatStream, getSafeChatError } =
+                await import("@/lib/startbd-chat.server");
               const response = await createStartBDChatStream(parsed.data.messages, request.signal);
               let hasText = false;
               for await (const event of response) {
-                if (event.type === "response.output_text.delta" || event.type === "response.refusal.delta") {
+                if (
+                  event.type === "response.output_text.delta" ||
+                  event.type === "response.refusal.delta"
+                ) {
                   hasText = true;
                   writer.write({ type: "text-delta", id: textId, delta: event.delta });
                 }

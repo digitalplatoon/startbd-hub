@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,29 +32,36 @@ const StartBDChatSessionContext = createContext<StartBDChatSessionValue | null>(
 export function StartBDChatSessionProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<StartBDLanguage>("en");
   const [threads, setThreads] = useState<ChatThread[]>([]);
+  const knownThreadIds = useRef(new Set<string>());
 
   const createThread = useCallback((initialQuestion?: string) => {
     const id = crypto.randomUUID();
-    setThreads((current) => [{
-      id,
-      title: initialQuestion ? initialQuestion.slice(0, 48) : "New conversation",
-      messages: [],
-      initialQuestion,
-    }, ...current]);
+    knownThreadIds.current.add(id);
+    setThreads((current) => [
+      {
+        id,
+        title: initialQuestion ? initialQuestion.slice(0, 48) : "New conversation",
+        messages: [],
+        initialQuestion,
+      },
+      ...current,
+    ]);
     return id;
   }, []);
 
   const ensureThread = useCallback((id: string) => {
-    setThreads((current) =>
-      current.some((thread) => thread.id === id)
-        ? current
-        : [{ id, title: "New conversation", messages: [], initialQuestion: undefined }, ...current],
-    );
+    if (knownThreadIds.current.has(id)) return;
+    knownThreadIds.current.add(id);
+    setThreads((current) => [
+      { id, title: "New conversation", messages: [], initialQuestion: undefined },
+      ...current,
+    ]);
   }, []);
 
   const setThreadMessages = useCallback((id: string, messages: UIMessage[]) => {
-    const firstQuestion = messages.find((message) => message.role === "user")?.parts
-      .filter((part) => part.type === "text")
+    const firstQuestion = messages
+      .find((message) => message.role === "user")
+      ?.parts.filter((part) => part.type === "text")
       .map((part) => part.text)
       .join(" ")
       .trim();
@@ -65,6 +73,7 @@ export function StartBDChatSessionProvider({ children }: { children: ReactNode }
 
     setThreads((current) => {
       if (!current.some((thread) => thread.id === id)) {
+        knownThreadIds.current.add(id);
         return [{ id, title, messages, initialQuestion: undefined }, ...current];
       }
       return current.map((thread) =>
